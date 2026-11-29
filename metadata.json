@@ -1,0 +1,6 @@
+{
+  "name": "Ponno Samoggri",
+  "description": "Complete Bangladeshi all-varieties e-commerce marketplace and admin console for electronics, fashion, groceries, homeware, and local crafts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
