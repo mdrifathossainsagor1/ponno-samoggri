@@ -1425,7 +1425,7 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-stone-700 mb-1">ঢাকার ভেতরে চার্জ (৳)</label>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">খুলনার ভিতরে চার্জ (৳)</label>
                     <input
                       type="number"
                       value={settingsForm.dhaka_delivery_fee || ''}
@@ -1434,7 +1434,7 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-stone-700 mb-1">ঢাকার বাইরে চার্জ (৳)</label>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">খুলনার বাইরে চার্জ (৳)</label>
                     <input
                       type="number"
                       value={settingsForm.outside_delivery_fee || ''}
