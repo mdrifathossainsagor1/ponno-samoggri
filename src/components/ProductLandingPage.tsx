@@ -51,10 +51,10 @@ export function ProductLandingPage({
   // Embedded Sales Funnel Checkout Form State
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
-  const [division, setDivision] = useState<string>('ঢাকা');
-  const [district, setDistrict] = useState<string>('ঢাকা');
+  const [division, setDivision] = useState<string>('খুলনা');
+  const [district, setDistrict] = useState<string>('খুলনা');
   const [address, setAddress] = useState('');
-  const [deliveryZone, setDeliveryZone] = useState<DeliveryZone>('dhaka');
+  const [deliveryZone, setDeliveryZone] = useState<DeliveryZone>('khulna');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
   const [paymentTrxId, setPaymentTrxId] = useState('');
   const [notes, setNotes] = useState('');
@@ -84,22 +84,22 @@ export function ProductLandingPage({
     : 0;
 
   const subtotal = product.price * quantity;
-  const dhakaFee = Number(settings.dhaka_delivery_fee || 0);
+  const khulnaFee = Number(settings.dhaka_delivery_fee || 0);
   const outsideFee = Number(settings.outside_delivery_fee || 0);
   const freeMin = Number(settings.free_delivery_min || Number.POSITIVE_INFINITY);
-  const deliveryFee = subtotal >= freeMin ? 0 : deliveryZone === 'dhaka' ? dhakaFee : outsideFee;
+  const deliveryFee = subtotal >= freeMin ? 0 : deliveryZone === 'khulna' ? khulnaFee : outsideFee;
   const totalPayable = subtotal + deliveryFee;
 
   function handleDivisionChange(nextDiv: string) {
     setDivision(nextDiv);
     const list = BD_DISTRICTS_BY_DIVISION[nextDiv] || [nextDiv];
     setDistrict(list[0]);
-    setDeliveryZone(list[0] === 'ঢাকা' ? 'dhaka' : 'outside');
+    setDeliveryZone(list[0] === 'খুলনা' ? 'khulna' : 'outside');
   }
 
   function handleDistrictChange(nextDist: string) {
     setDistrict(nextDist);
-    setDeliveryZone(nextDist === 'ঢাকা' ? 'dhaka' : 'outside');
+    setDeliveryZone(nextDist === 'খুলনা' ? 'khulna' : 'outside');
   }
 
   function scrollToFunnelOrder() {
@@ -560,12 +560,12 @@ export function ProductLandingPage({
                     <div className="grid grid-cols-2 gap-2.5">
                       <button
                         type="button"
-                        onClick={() => setDeliveryZone('dhaka')}
+                        onClick={() => setDeliveryZone('khulna')}
                         className={`py-2.5 px-3 rounded-lg border text-xs font-semibold cursor-pointer ${
-                          deliveryZone === 'dhaka' ? 'bg-[#0F172A] text-white border-[#0F172A]' : 'border-stone-300'
+                          deliveryZone === 'khulna' ? 'bg-[#0F172A] text-white border-[#0F172A]' : 'border-stone-300'
                         }`}
                       >
-                        ঢাকার ভেতরে ({subtotal >= freeMin ? 'ফ্রি' : formatBDT(dhakaFee)})
+                        খুলনার ভেতরে ({subtotal >= freeMin ? 'ফ্রি' : formatBDT(khulnaFee)})
                       </button>
                       <button
                         type="button"
@@ -574,7 +574,7 @@ export function ProductLandingPage({
                           deliveryZone === 'outside' ? 'bg-[#0F172A] text-white border-[#0F172A]' : 'border-stone-300'
                         }`}
                       >
-                        ঢাকার বাইরে ({subtotal >= freeMin ? 'ফ্রি' : formatBDT(outsideFee)})
+                        খুলনার বাইরে ({subtotal >= freeMin ? 'ফ্রি' : formatBDT(outsideFee)})
                       </button>
                     </div>
                   </div>

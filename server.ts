@@ -247,7 +247,7 @@ app.post('/api/orders', async (req, res) => {
     const division = String(body.division || '').trim();
     const district = String(body.district || '').trim();
     const address = String(body.address || '').trim();
-    const deliveryZone = body.delivery_zone === 'outside' ? 'outside' : 'dhaka';
+    const deliveryZone = body.delivery_zone === 'outside' ? 'outside' : 'khulna';
     const paymentMethod = ['cod', 'bkash', 'nagad', 'rocket'].includes(body.payment_method)
       ? body.payment_method
       : 'cod';
@@ -273,7 +273,7 @@ app.post('/api/orders', async (req, res) => {
     const trackingTokenHash = await hashTrackingToken(trackingToken);
     const createOrderTx = db.transaction(() => {
       const settings = getSettingsMap(false);
-      const dhakaFee = Number(settings.dhaka_delivery_fee || 0);
+      const khulnaFee = Number(settings.dhaka_delivery_fee || 0);
       const outsideFee = Number(settings.outside_delivery_fee || 0);
       const freeMin = Number(settings.free_delivery_min || Number.POSITIVE_INFINITY);
 
@@ -311,7 +311,7 @@ app.post('/api/orders', async (req, res) => {
         );
       }
 
-      const deliveryFee = subtotal >= freeMin ? 0 : deliveryZone === 'dhaka' ? dhakaFee : outsideFee;
+      const deliveryFee = subtotal >= freeMin ? 0 : deliveryZone === 'khulna' ? khulnaFee : outsideFee;
 
       let discountAmount = 0;
       let appliedCoupon = '';

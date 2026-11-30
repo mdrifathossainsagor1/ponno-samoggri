@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS orders (
   division TEXT NOT NULL,
   district TEXT NOT NULL,
   address TEXT NOT NULL,
-  delivery_zone TEXT NOT NULL DEFAULT 'dhaka',
+  delivery_zone TEXT NOT NULL DEFAULT 'khulna',
   payment_method TEXT NOT NULL DEFAULT 'cod',
   payment_trx_id TEXT NOT NULL DEFAULT '',
   subtotal REAL NOT NULL,

@@ -25,10 +25,10 @@ export function CheckoutModal({
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
-  const [division, setDivision] = useState<string>('ঢাকা');
-  const [district, setDistrict] = useState<string>('ঢাকা');
+  const [division, setDivision] = useState<string>('খুলনা');
+  const [district, setDistrict] = useState<string>('খুলনা');
   const [address, setAddress] = useState('');
-  const [deliveryZone, setDeliveryZone] = useState<DeliveryZone>('dhaka');
+  const [deliveryZone, setDeliveryZone] = useState<DeliveryZone>('khulna');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
   const [paymentTrxId, setPaymentTrxId] = useState('');
   const [notes, setNotes] = useState('');
@@ -39,10 +39,10 @@ export function CheckoutModal({
   if (!open) return null;
 
   const subtotal = items.reduce((s, i) => s + i.product.price * i.quantity, 0);
-  const dhakaFee = Number(settings.dhaka_delivery_fee || 0);
+  const khulnaFee = Number(settings.dhaka_delivery_fee || 0);
   const outsideFee = Number(settings.outside_delivery_fee || 0);
   const freeMin = Number(settings.free_delivery_min || Number.POSITIVE_INFINITY);
-  const deliveryFee = subtotal >= freeMin ? 0 : deliveryZone === 'dhaka' ? dhakaFee : outsideFee;
+  const deliveryFee = subtotal >= freeMin ? 0 : deliveryZone === 'khulna' ? khulnaFee : outsideFee;
   const discount = appliedCoupon ? Math.min(subtotal, appliedCoupon.discount_amount) : 0;
   const total = Math.max(0, subtotal + deliveryFee - discount);
   const codEnabled = settings.cod_enabled !== '0';
@@ -51,12 +51,12 @@ export function CheckoutModal({
     setDivision(nextDiv);
     const list = BD_DISTRICTS_BY_DIVISION[nextDiv] || [nextDiv];
     setDistrict(list[0]);
-    setDeliveryZone(list[0] === 'ঢাকা' ? 'dhaka' : 'outside');
+    setDeliveryZone(list[0] === 'খুলনা' ? 'khulna' : 'outside');
   }
 
   function handleDistrictChange(nextDist: string) {
     setDistrict(nextDist);
-    setDeliveryZone(nextDist === 'ঢাকা' ? 'dhaka' : 'outside');
+    setDeliveryZone(nextDist === 'খুলনা' ? 'khulna' : 'outside');
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -169,7 +169,7 @@ export function CheckoutModal({
                 <span className="tabular-nums">{formatBDT(confirmedOrder.subtotal)}</span>
               </div>
               <div className="flex justify-between text-stone-600">
-                <span>ডেলিভারি চার্জ ({confirmedOrder.delivery_zone === 'dhaka' ? 'ঢাকার ভেতরে' : 'ঢাকার বাইরে'})</span>
+                <span>ডেলিভারি চার্জ ({confirmedOrder.delivery_zone !== 'outside' ? 'খুলনার ভেতরে' : 'খুলনার বাইরে'})</span>
                 <span className="tabular-nums">
                   {confirmedOrder.delivery_fee === 0 ? 'ফ্রি' : formatBDT(confirmedOrder.delivery_fee)}
                 </span>
@@ -309,16 +309,16 @@ export function CheckoutModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
-                    onClick={() => setDeliveryZone('dhaka')}
+                    onClick={() => setDeliveryZone('khulna')}
                     className={`p-3.5 rounded-lg border text-left transition-colors cursor-pointer ${
-                      deliveryZone === 'dhaka'
+                      deliveryZone === 'khulna'
                         ? 'border-[#0F172A] bg-[#FAF9F7]'
                         : 'border-stone-200 hover:border-stone-400'
                     }`}
                   >
-                    <div className="text-sm font-semibold text-slate-900">ঢাকার ভেতরে</div>
+                    <div className="text-sm font-semibold text-slate-900">খুলনার ভেতরে</div>
                     <div className="text-xs text-stone-500 mt-0.5 tabular-nums">
-                      {subtotal >= freeMin ? 'ফ্রি' : formatBDT(dhakaFee)}
+                      {subtotal >= freeMin ? 'ফ্রি' : formatBDT(khulnaFee)}
                     </div>
                   </button>
                   <button
@@ -330,7 +330,7 @@ export function CheckoutModal({
                         : 'border-stone-200 hover:border-stone-400'
                     }`}
                   >
-                    <div className="text-sm font-semibold text-slate-900">ঢাকার বাইরে</div>
+                    <div className="text-sm font-semibold text-slate-900">খুলনার বাইরে</div>
                     <div className="text-xs text-stone-500 mt-0.5 tabular-nums">
                       {subtotal >= freeMin ? 'ফ্রি' : formatBDT(outsideFee)}
                     </div>

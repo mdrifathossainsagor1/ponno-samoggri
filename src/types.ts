@@ -81,7 +81,8 @@ export type OrderStatus =
 
 export type PaymentMethod = 'cod' | 'bkash' | 'nagad' | 'rocket';
 
-export type DeliveryZone = 'dhaka' | 'outside';
+// `dhaka` is retained for historical order rows; new orders use `khulna`.
+export type DeliveryZone = 'khulna' | 'outside' | 'dhaka';
 
 export interface OrderItem {
   product_id: number;

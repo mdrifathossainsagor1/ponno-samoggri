@@ -189,7 +189,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       const division = String(body.division || '').trim();
       const district = String(body.district || '').trim();
       const address = String(body.address || '').trim();
-      const deliveryZone = body.delivery_zone === 'outside' ? 'outside' : 'dhaka';
+      const deliveryZone = body.delivery_zone === 'outside' ? 'outside' : 'khulna';
       const paymentMethod = ['cod', 'bkash', 'nagad', 'rocket'].includes(body.payment_method) ? body.payment_method : 'cod';
       const paymentTrxId = String(body.payment_trx_id || '').trim();
       const couponCode = String(body.coupon_code || '').trim().toUpperCase();
@@ -205,7 +205,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       }
 
       const settings = await getSettingsMap(db, false);
-      const dhakaFee = Number(settings.dhaka_delivery_fee || 0);
+      const khulnaFee = Number(settings.dhaka_delivery_fee || 0);
       const outsideFee = Number(settings.outside_delivery_fee || 0);
       const freeMin = Number(settings.free_delivery_min || Number.POSITIVE_INFINITY);
 
@@ -234,7 +234,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         );
       }
 
-      const deliveryFee = subtotal >= freeMin ? 0 : deliveryZone === 'dhaka' ? dhakaFee : outsideFee;
+      const deliveryFee = subtotal >= freeMin ? 0 : deliveryZone === 'khulna' ? khulnaFee : outsideFee;
       let discountAmount = 0;
       let appliedCoupon = '';
       if (couponCode) {
