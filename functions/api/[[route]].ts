@@ -1,6 +1,8 @@
 // Cloudflare Pages Functions — Unified Backend + D1 Database Adapter
 // Handles all /api/* routes when deployed to Cloudflare Pages with D1 binding `DB`.
 
+import { generateTrackingToken, hashAdminPassword, hashTrackingToken, verifyAdminPassword } from '../../src/utils/security';
+
 interface D1Database {
   prepare(query: string): D1PreparedStatement;
   batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]>;
@@ -111,7 +113,7 @@ async function getSettingsMap(db: D1Database, includeSensitive = false): Promise
   const { results = [] } = await db.prepare('SELECT key, value FROM store_settings').all<{ key: string; value: string }>();
   const map: Record<string, string> = {};
   for (const r of results) {
-    if (!includeSensitive && (r.key === 'admin_password' || r.key === 'admin_email')) continue;
+    if (!includeSensitive && (r.key === 'admin_password' || r.key === 'admin_password_hash' || r.key === 'admin_email')) continue;
     map[r.key] = r.value;
   }
   return map;
@@ -248,8 +250,13 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       }
 
       const total = Math.max(0, subtotal + deliveryFee - discountAmount);
-      const maxRow = await db.prepare('SELECT MAX(id) as maxId FROM orders').first<{ maxId: number | null }>();
-      const orderNumber = `PS-2026-${1044 + (maxRow?.maxId || 0)}`;
+      const orderSuffix = Array.from(crypto.getRandomValues(new Uint8Array(9)))
+        .map((byte) => byte.toString(16).padStart(2, '0'))
+        .join('')
+        .toUpperCase();
+      const orderNumber = `PS-${new Date().getFullYear()}-${orderSuffix}`;
+      const trackingToken = generateTrackingToken();
+      const trackingTokenHash = await hashTrackingToken(trackingToken);
 
       const insertStmt = db
         .prepare(
@@ -279,23 +286,34 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
           notes,
           JSON.stringify(verifiedItems)
         );
+      const trackingTokenStmt = db
+        .prepare('INSERT INTO order_tracking_tokens (order_number, token_hash) VALUES (?, ?)')
+        .bind(orderNumber, trackingTokenHash);
 
-      await db.batch([...stockUpdates, insertStmt]);
+      await db.batch([...stockUpdates, insertStmt, trackingTokenStmt]);
       const created = await db.prepare('SELECT * FROM orders WHERE order_number = ?').bind(orderNumber).first<any>();
-      return json({ order: formatOrder(created) }, 201);
+      return json({ order: { ...formatOrder(created), tracking_token: trackingToken } }, 201);
     }
 
-    if (pathname === '/api/orders/track' && method === 'GET') {
-      const q = String(url.searchParams.get('q') || '').trim();
-      if (!q) return json({ error: 'অর্ডার নম্বর অথবা মোবাইল নম্বর লিখুন।' }, 400);
-      const normalizedPhone = q.replace(/\s+/g, '');
-      const { results = [] } = await db
+    if (pathname === '/api/orders/track' && method === 'POST') {
+      const body = (await request.json()) as any;
+      const orderNumber = String(body?.order_number || '').trim();
+      const trackingToken = String(body?.tracking_token || '');
+      if (!orderNumber || orderNumber.length > 64 || trackingToken.length < 40 || trackingToken.length > 128) {
+        return json({ error: 'অর্ডার নম্বর অথবা ট্র্যাকিং কোড সঠিক নয়।' }, 400);
+      }
+      const tokenHash = await hashTrackingToken(trackingToken);
+      const order = await db
         .prepare(
-          `SELECT * FROM orders WHERE UPPER(order_number) = UPPER(?) OR REPLACE(customer_phone, ' ', '') = ? ORDER BY id DESC LIMIT 10`
+          `SELECT o.order_number, o.status, o.created_at, o.updated_at
+           FROM orders o
+           INNER JOIN order_tracking_tokens t ON t.order_number = o.order_number
+           WHERE UPPER(o.order_number) = UPPER(?) AND t.token_hash = ?
+           LIMIT 1`
         )
-        .bind(q, normalizedPhone)
-        .all();
-      return json({ orders: results.map(formatOrder) });
+        .bind(orderNumber, tokenHash)
+        .first();
+      return json({ orders: order ? [order] : [] });
     }
 
     if (pathname === '/api/admin/login' && method === 'POST') {
@@ -305,9 +323,25 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       const password = String(body?.password || '');
       const settings = await getSettingsMap(db, true);
       const validEmail = (settings.admin_email || env.ADMIN_INITIAL_EMAIL || '').toLowerCase();
-      const validPassword = settings.admin_password || env.ADMIN_INITIAL_PASSWORD || '';
-      if (!validEmail || !validPassword) return json({ error: 'অ্যাডমিন লগইন কনফিগার করা হয়নি।' }, 503);
-      if (email !== validEmail || password !== validPassword) {
+      let storedPasswordHash = settings.admin_password_hash || '';
+      if (settings.admin_password) {
+        storedPasswordHash = storedPasswordHash || (await hashAdminPassword(settings.admin_password));
+        await db.batch([
+          db.prepare('INSERT OR REPLACE INTO store_settings (key, value) VALUES (?, ?)').bind('admin_password_hash', storedPasswordHash),
+          db.prepare("DELETE FROM store_settings WHERE key = 'admin_password'"),
+        ]);
+      }
+      const legacyPassword = storedPasswordHash ? '' : env.ADMIN_INITIAL_PASSWORD || '';
+      if (!validEmail || (!storedPasswordHash && !legacyPassword)) {
+        return json({ error: 'অ্যাডমিন লগইন কনফিগার করা হয়নি।' }, 503);
+      }
+      if (email !== validEmail) {
+        return json({ error: 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।' }, 401);
+      }
+      const validPassword = storedPasswordHash
+        ? await verifyAdminPassword(password, storedPasswordHash)
+        : password === legacyPassword;
+      if (!validPassword) {
         return json({ error: 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।' }, 401);
       }
       return json({ token: await signToken(validEmail, secret), email: validEmail });
@@ -601,8 +635,16 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         for (const k of allowed) {
           if (b[k] !== undefined) stmts.push(db.prepare('INSERT OR REPLACE INTO store_settings (key, value) VALUES (?, ?)').bind(k, String(b[k])));
         }
-        if (b.new_admin_password && String(b.new_admin_password).trim().length >= 6) {
-          stmts.push(db.prepare('INSERT OR REPLACE INTO store_settings (key, value) VALUES (?, ?)').bind('admin_password', String(b.new_admin_password).trim()));
+        if (b.new_admin_password !== undefined && String(b.new_admin_password).trim()) {
+          const newPassword = String(b.new_admin_password).trim();
+          if (newPassword.length < 12) {
+            return json({ error: 'নতুন পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে।' }, 400);
+          }
+          const passwordHash = await hashAdminPassword(newPassword);
+          stmts.push(
+            db.prepare('INSERT OR REPLACE INTO store_settings (key, value) VALUES (?, ?)').bind('admin_password_hash', passwordHash),
+            db.prepare("DELETE FROM store_settings WHERE key = 'admin_password'")
+          );
         }
         if (stmts.length > 0) await db.batch(stmts);
         return json({ settings: await getSettingsMap(db, false) });

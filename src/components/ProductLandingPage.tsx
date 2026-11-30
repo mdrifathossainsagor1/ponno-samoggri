@@ -25,7 +25,7 @@ interface ProductLandingPageProps {
   onToggleWishlist: (product: Product) => void;
   onAddToCart: (product: Product, variant: string, quantity: number) => void;
   onOrderSuccess: (order: Order) => void;
-  onTrackOrder: (orderNumber: string) => void;
+  onTrackOrder: (orderNumber: string, trackingToken: string) => void;
   onSelectProduct: (product: Product) => void;
   onBack: () => void;
 }
@@ -456,10 +456,22 @@ export function ProductLandingPage({
                 অর্ডার নম্বর: <strong className="font-mono text-slate-900">{confirmedOrder.order_number}</strong> · মোট:{' '}
                 <strong className="tabular-nums">{formatBDT(confirmedOrder.total)}</strong>
               </p>
+              {confirmedOrder.tracking_token && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-left">
+                  <p className="text-sm font-semibold text-amber-900">আপনার গোপন ট্র্যাকিং কোড</p>
+                  <p className="mt-1 break-all font-mono text-sm text-amber-950">{confirmedOrder.tracking_token}</p>
+                  <p className="mt-2 text-xs text-amber-800">কোডটি সংরক্ষণ করুন এবং অন্য কারও সঙ্গে শেয়ার করবেন না।</p>
+                </div>
+              )}
               <div className="pt-2 flex flex-wrap justify-center gap-3">
                 <button
                   type="button"
-                  onClick={() => onTrackOrder(confirmedOrder.order_number)}
+                  onClick={() => {
+                    if (confirmedOrder.tracking_token) {
+                      onTrackOrder(confirmedOrder.order_number, confirmedOrder.tracking_token);
+                    }
+                  }}
+                  disabled={!confirmedOrder.tracking_token}
                   className="px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold cursor-pointer"
                 >
                   অর্ডার ট্র্যাক করুন

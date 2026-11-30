@@ -86,6 +86,13 @@ CREATE TABLE IF NOT EXISTS orders (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS order_tracking_tokens (
+  order_number TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (order_number) REFERENCES orders(order_number) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS store_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

@@ -10,7 +10,7 @@ interface CheckoutModalProps {
   appliedCoupon: { code: string; discount_amount: number } | null;
   onClose: () => void;
   onOrderSuccess: (order: Order) => void;
-  onTrackOrder: (orderNumber: string) => void;
+  onTrackOrder: (orderNumber: string, trackingToken: string) => void;
 }
 
 export function CheckoutModal({
@@ -186,14 +186,24 @@ export function CheckoutModal({
               </div>
             </div>
 
+            {confirmedOrder.tracking_token && (
+              <div className="mt-5 rounded-lg border border-amber-300 bg-amber-50 p-4">
+                <p className="text-sm font-semibold text-amber-900">আপনার গোপন ট্র্যাকিং কোড</p>
+                <p className="mt-1 break-all font-mono text-sm text-amber-950">{confirmedOrder.tracking_token}</p>
+                <p className="mt-2 text-xs text-amber-800">কোডটি সংরক্ষণ করুন এবং অন্য কারও সঙ্গে শেয়ার করবেন না।</p>
+              </div>
+            )}
+
             <div className="pt-6 flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={() => {
                   const num = confirmedOrder.order_number;
+                  const token = confirmedOrder.tracking_token;
                   handleCloseAll();
-                  onTrackOrder(num);
+                  if (token) onTrackOrder(num, token);
                 }}
+                disabled={!confirmedOrder.tracking_token}
                 className="px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800 cursor-pointer inline-flex items-center gap-2"
               >
                 <PackageCheck className="w-4 h-4" />

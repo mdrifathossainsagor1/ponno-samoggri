@@ -57,7 +57,7 @@ export default function App() {
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [trackInitialQuery, setTrackInitialQuery] = useState('');
+  const [trackCredentials, setTrackCredentials] = useState<{ orderNumber: string; trackingToken: string } | null>(null);
   const [toastMsg, setToastMsg] = useState('');
 
   // Persistent Cart & Persistent Wishlist ('wishlist' key in localStorage)
@@ -248,8 +248,12 @@ export default function App() {
     window.location.hash = `#/product/${product.slug}`;
   }
 
-  function navigateTo(nextView: AppView) {
+  function navigateTo(
+    nextView: AppView,
+    tracking?: { orderNumber: string; trackingToken: string }
+  ) {
     setView(nextView);
+    setTrackCredentials(nextView === 'track' ? tracking || null : null);
     setMobileMenuOpen(false);
     if (nextView === 'storefront') window.location.hash = '';
     else if (nextView === 'wishlist') window.location.hash = '#/wishlist';
@@ -615,10 +619,7 @@ export default function App() {
             onToggleWishlist={toggleWishlist}
             onAddToCart={(prod, variant, qty) => addToCart(prod, variant, qty, true)}
             onOrderSuccess={handleOrderSuccess}
-            onTrackOrder={(orderNumber) => {
-              setTrackInitialQuery(orderNumber);
-              navigateTo('track');
-            }}
+            onTrackOrder={(orderNumber, trackingToken) => navigateTo('track', { orderNumber, trackingToken })}
             onSelectProduct={openProductLandingPage}
             onBack={() => navigateTo('storefront')}
           />
@@ -632,7 +633,8 @@ export default function App() {
           />
         ) : view === 'track' ? (
           <TrackOrderView
-            initialQuery={trackInitialQuery}
+            initialOrderNumber={trackCredentials?.orderNumber}
+            initialTrackingToken={trackCredentials?.trackingToken}
             onBack={() => navigateTo('storefront')}
           />
         ) : (
@@ -1031,10 +1033,7 @@ export default function App() {
         appliedCoupon={appliedCoupon}
         onClose={() => setCheckoutOpen(false)}
         onOrderSuccess={handleOrderSuccess}
-        onTrackOrder={(orderNumber) => {
-          setTrackInitialQuery(orderNumber);
-          navigateTo('track');
-        }}
+        onTrackOrder={(orderNumber, trackingToken) => navigateTo('track', { orderNumber, trackingToken })}
       />
     </div>
   );

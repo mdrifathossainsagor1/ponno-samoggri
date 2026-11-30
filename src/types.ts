@@ -116,6 +116,14 @@ export interface Order {
   items: OrderItem[];
   created_at: string;
   updated_at: string;
+  tracking_token?: string;
+}
+
+export interface OrderTracking {
+  order_number: string;
+  status: OrderStatus;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface StoreSettings {

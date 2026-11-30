@@ -1,10 +1,11 @@
-import { ArrowLeft, CheckCircle2, Package, Search, Truck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Package, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Order, OrderStatus } from '../types';
-import { formatBDT, ORDER_STATUS_META, toBanglaNum } from '../utils/format';
+import { OrderStatus, OrderTracking } from '../types';
+import { ORDER_STATUS_META } from '../utils/format';
 
 interface TrackOrderViewProps {
-  initialQuery?: string;
+  initialOrderNumber?: string;
+  initialTrackingToken?: string;
   onBack: () => void;
 }
 
@@ -16,19 +17,27 @@ const STEPS: { key: OrderStatus; label: string }[] = [
   { key: 'delivered', label: 'হাতে পৌঁছেছে' },
 ];
 
-export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProps) {
-  const [query, setQuery] = useState(initialQuery);
-  const [orders, setOrders] = useState<Order[]>([]);
+export function TrackOrderView({ initialOrderNumber = '', initialTrackingToken = '', onBack }: TrackOrderViewProps) {
+  const [orderNumber, setOrderNumber] = useState(initialOrderNumber);
+  const [trackingToken, setTrackingToken] = useState(initialTrackingToken);
+  const [orders, setOrders] = useState<OrderTracking[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState('');
 
-  async function runSearch(targetQuery: string) {
-    if (!targetQuery.trim()) return;
+  async function runSearch(targetOrderNumber: string, targetTrackingToken: string) {
+    if (!targetOrderNumber.trim() || !targetTrackingToken.trim()) return;
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/orders/track?q=${encodeURIComponent(targetQuery.trim())}`);
+      const res = await fetch('/api/orders/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          order_number: targetOrderNumber.trim(),
+          tracking_token: targetTrackingToken.trim(),
+        }),
+      });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || 'অর্ডার খোঁজা যায়নি');
@@ -38,6 +47,8 @@ export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProp
       }
       setSearched(true);
     } catch {
+      setOrders([]);
+      setSearched(true);
       setError('এই মুহূর্তে অর্ডার স্ট্যাটাস দেখা যাচ্ছে না।');
     } finally {
       setLoading(false);
@@ -45,15 +56,16 @@ export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProp
   }
 
   useEffect(() => {
-    if (initialQuery) {
-      setQuery(initialQuery);
-      runSearch(initialQuery);
+    if (initialOrderNumber && initialTrackingToken) {
+      setOrderNumber(initialOrderNumber);
+      setTrackingToken(initialTrackingToken);
+      runSearch(initialOrderNumber, initialTrackingToken);
     }
-  }, [initialQuery]);
+  }, [initialOrderNumber, initialTrackingToken]);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    runSearch(query);
+    runSearch(orderNumber, trackingToken);
   }
 
   return (
@@ -72,7 +84,7 @@ export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProp
           আপনার অর্ডার ট্র্যাক করুন
         </h1>
         <p className="text-xs sm:text-sm text-stone-600 mt-1.5">
-          অর্ডার নম্বর অথবা মোবাইল নম্বর দিয়ে অর্ডারের অবস্থা দেখুন।
+          অর্ডার নম্বর ও অর্ডার নিশ্চিতকরণের সময় পাওয়া গোপন ট্র্যাকিং কোড দিন।
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 sm:mt-6 flex flex-col sm:flex-row gap-3">
@@ -80,15 +92,24 @@ export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProp
             <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="অর্ডার নম্বর বা মোবাইল নম্বর"
+              value={orderNumber}
+              onChange={(e) => setOrderNumber(e.target.value)}
+              placeholder="অর্ডার নম্বর"
+              autoComplete="off"
               className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#0F172A] font-mono"
             />
           </div>
+          <input
+            type="password"
+            value={trackingToken}
+            onChange={(e) => setTrackingToken(e.target.value)}
+            placeholder="গোপন ট্র্যাকিং কোড"
+            autoComplete="off"
+            className="w-full sm:w-64 min-h-[44px] px-4 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#0F172A] font-mono"
+          />
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !orderNumber.trim() || !trackingToken.trim()}
             className="min-h-[44px] px-6 py-2.5 rounded-lg bg-[#0F172A] text-white text-sm font-semibold hover:bg-slate-800 cursor-pointer whitespace-nowrap"
           >
             {loading ? 'খোঁজা হচ্ছে...' : 'অবস্থা দেখুন'}
@@ -102,7 +123,7 @@ export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProp
             <Package className="w-10 h-10 text-stone-300 mx-auto mb-3 stroke-[1.5]" />
             <p className="text-sm font-semibold text-slate-900">কোনো অর্ডার পাওয়া যায়নি</p>
             <p className="text-xs text-stone-500 mt-1">
-              সঠিক অর্ডার নম্বর অথবা অর্ডার করার সময় দেওয়া মোবাইল নম্বর দিয়ে চেষ্টা করুন।
+              অর্ডার নম্বর ও ট্র্যাকিং কোড ঠিক আছে কি না যাচাই করুন।
             </p>
           </div>
         )}
@@ -112,7 +133,7 @@ export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProp
             const meta = ORDER_STATUS_META[order.status];
             const currentIdx = STEPS.findIndex((s) => s.key === order.status);
             return (
-              <div key={order.id} className="border-t border-stone-200 pt-5 sm:pt-6">
+              <div key={order.order_number} className="border-t border-stone-200 pt-5 sm:pt-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 pb-4 sm:pb-5">
                   <div>
                     <div className="text-xs text-stone-500">
@@ -123,8 +144,8 @@ export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProp
                   </div>
                   <div className="text-left sm:text-right">
                     <div className={`text-sm font-semibold ${meta.textClass}`}>{meta.label}</div>
-                    <div className="text-xs text-stone-500 mt-0.5 tabular-nums">
-                      মোট: {formatBDT(order.total)} ({order.payment_method === 'cod' ? 'ক্যাশ অন ডেলিভারি' : order.payment_method.toUpperCase()})
+                    <div className="text-xs text-stone-500 mt-0.5">
+                      সর্বশেষ আপডেট: {new Date(order.updated_at).toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' })}
                     </div>
                   </div>
                 </div>
@@ -147,36 +168,6 @@ export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProp
                   </div>
                 )}
 
-                <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
-                  <div>
-                    <h4 className="text-xs font-semibold text-stone-500 mb-2 flex items-center gap-1.5">
-                      <Truck className="w-3.5 h-3.5" />
-                      ডেলিভারির ঠিকানা
-                    </h4>
-                    <p className="font-semibold text-slate-900">{order.customer_name}</p>
-                    <p className="text-stone-600 font-mono text-xs mt-0.5">{order.customer_phone}</p>
-                    <p className="text-stone-600 mt-1">
-                      {order.address}, {order.district}, {order.division}
-                    </p>
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-semibold text-stone-500 mb-2">
-                      পণ্যের তালিকা ({toBanglaNum(order.items.length)}টি)
-                    </h4>
-                    <ul className="space-y-1.5">
-                      {order.items.map((item, idx) => (
-                        <li key={idx} className="flex justify-between gap-2 text-stone-700">
-                          <span className="truncate">
-                            {item.name_bn || item.name} × {toBanglaNum(item.quantity)}
-                          </span>
-                          <span className="tabular-nums font-medium shrink-0">
-                            {formatBDT(item.price * item.quantity)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
               </div>
             );
           })}

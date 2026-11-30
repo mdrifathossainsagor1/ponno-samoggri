@@ -487,7 +487,10 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
     e.preventDefault();
     try {
       const payload: Record<string, string> = { ...settingsForm };
-      if (newAdminPassword.trim().length >= 6) {
+      if (newAdminPassword.trim().length > 0 && newAdminPassword.trim().length < 12) {
+        throw new Error('নতুন পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে।');
+      }
+      if (newAdminPassword.trim().length >= 12) {
         payload.new_admin_password = newAdminPassword.trim();
       }
       const res = await authFetch('/api/admin/settings', {
@@ -1490,7 +1493,7 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
                       type="password"
                       value={newAdminPassword}
                       onChange={(e) => setNewAdminPassword(e.target.value)}
-                      placeholder="পরিবর্তন করতে চাইলে কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড লিখুন"
+                      placeholder="পরিবর্তন করতে চাইলে কমপক্ষে ১২ অক্ষরের পাসওয়ার্ড লিখুন"
                       className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg"
                     />
                   </div>

@@ -13,6 +13,12 @@ npx wrangler d1 execute ponno-samoggri-db --remote --file=./d1/seed.sql
 ```
 
 The D1 database UUID and `DB` binding are configured in `wrangler.toml`.
+For an existing database, create the private tracking-token table before
+deploying the updated Worker:
+
+```sh
+npx wrangler d1 execute ponno-samoggri-db --remote --command="CREATE TABLE IF NOT EXISTS order_tracking_tokens (order_number TEXT PRIMARY KEY, token_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')), FOREIGN KEY (order_number) REFERENCES orders(order_number) ON DELETE CASCADE);"
+```
 
 ## Configure admin secrets
 
@@ -23,7 +29,14 @@ Set these as encrypted Worker secrets for the `ponno-samoggri` Worker:
 - `ADMIN_INITIAL_PASSWORD`: a strong initial password
 
 Do not set these only on the separate Pages project. Updating admin credentials
-in the admin Settings page stores the new values in D1.
+in the admin Settings page stores a salted PBKDF2 hash in D1; use at least 12
+characters for a new password. A legacy plaintext password row is converted
+to a hash and removed on the next admin login attempt, without returning the
+password value.
+
+Order tracking requires both the order number and the secret tracking code
+shown once after checkout. Only a SHA-256 hash of that code is stored, and the
+public tracking response contains status and timestamps only.
 
 ## Build and deploy
 
