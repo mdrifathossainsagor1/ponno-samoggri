@@ -1,5 +1,5 @@
 const PASSWORD_HASH_ALGORITHM = 'pbkdf2-sha256';
-const PASSWORD_HASH_ITERATIONS = 600_000;
+const PASSWORD_HASH_ITERATIONS = 100_000;
 const PASSWORD_SALT_BYTES = 16;
 const PASSWORD_HASH_BYTES = 32;
 
@@ -50,7 +50,7 @@ export async function verifyAdminPassword(password: string, encodedHash: string)
     extra !== undefined ||
     !Number.isInteger(iterations) ||
     iterations < 100_000 ||
-    iterations > 1_000_000
+    iterations > 100_000
   ) {
     return false;
   }
