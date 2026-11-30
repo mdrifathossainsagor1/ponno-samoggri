@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS banners (
   cta_text TEXT NOT NULL DEFAULT 'সকল পণ্য দেখুন',
   cta_category TEXT NOT NULL DEFAULT 'all',
   image_url TEXT NOT NULL DEFAULT '',
-  kicker_text TEXT NOT NULL DEFAULT '৬৪ জেলায় ক্যাশ অন ডেলিভারি',
+  kicker_text TEXT NOT NULL DEFAULT '',
   is_active INTEGER NOT NULL DEFAULT 1,
   sort_order INTEGER NOT NULL DEFAULT 0
 );

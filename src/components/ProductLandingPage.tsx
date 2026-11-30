@@ -8,13 +8,9 @@ import {
   Heart,
   MapPin,
   Minus,
-  PackageCheck,
   Plus,
-  ShieldCheck,
   ShoppingBag,
   Star,
-  Truck,
-  Wallet,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { DeliveryZone, Order, PaymentMethod, Product, StoreSettings } from '../types';
@@ -33,49 +29,6 @@ interface ProductLandingPageProps {
   onSelectProduct: (product: Product) => void;
   onBack: () => void;
 }
-
-const DEFAULT_BENEFITS = [
-  'সরাসরি উৎস থেকে সংগৃহীত ১০০% খাঁটি ও ভেজালমুক্ত পণ্যের নিশ্চয়তা',
-  'কোনো কৃত্রিম রঙ, প্রিজারভেটিভ বা ক্ষতিকর কেমিক্যাল নেই',
-  'আধুনিক ফুড-গ্রেড ও এয়ারটাইট প্যাকেজিংয়ে নিরাপদ ডেলিভারি',
-  'পণ্য হাতে পেয়ে যাচাই করে মূল্য পরিশোধের সুবিধা (ক্যাশ অন ডেলিভারি)',
-];
-
-const DEFAULT_FAQS = [
-  {
-    q: 'অর্ডার করার কত দিনের মধ্যে ডেলিভারি পাবো?',
-    a: 'ঢাকা শহরের ভেতরে ২৪–৪৮ ঘণ্টার মধ্যে এবং ঢাকার বাইরে সারা বাংলাদেশের ৬৪ জেলায় ২–৪ কর্মদিবসের মধ্যে হোম ডেলিভারি পৌঁছে যায়।',
-  },
-  {
-    q: 'অগ্রিম কোনো টাকা দিতে হবে কি?',
-    a: 'না! আপনি সম্পূর্ণ ক্যাশ অন ডেলিভারিতে অর্ডার করতে পারবেন। ডেলিভারি ম্যানের সামনে পণ্য বুঝে নিয়ে তারপর টাকা পরিশোধ করুন।',
-  },
-  {
-    q: 'পণ্য পছন্দ না হলে বা ক্ষতিগ্রস্ত হলে রিটার্ন করা যাবে?',
-    a: 'অবশ্যই! ৭ দিনের সহজ রিটার্ন ও রিপ্লেসমেন্ট গ্যারান্টি রয়েছে। যেকোনো সমস্যায় হেল্পলাইনে কল করলেই সমাধান পাবেন।',
-  },
-];
-
-const VERIFIED_REVIEWS = [
-  {
-    name: 'সাব্বির হোসেন',
-    location: 'ধানমন্ডি, ঢাকা',
-    rating: 5,
-    comment: 'প্যাকেজিং আর মান দুটোই দারুণ ছিল। আগেও বাজার থেকে কিনেছি, কিন্তু এই মানের খাঁটি জিনিস অনলাইনে পেয়ে খুব ভালো লাগলো।',
-  },
-  {
-    name: 'ফারহানা আক্তার',
-    location: 'নাসিরাবাদ, চট্টগ্রাম',
-    rating: 5,
-    comment: 'অর্ডার করার ২ দিনের মধ্যেই হাতে পেয়েছি। পরিবারের সবাই খুব পছন্দ করেছে, আবার অর্ডার করবো ইনশাআল্লাহ।',
-  },
-  {
-    name: 'আব্দুল্লাহ আল মামুন',
-    location: 'জিন্দাবাজার, সিলেট',
-    rating: 5,
-    comment: 'ক্যাশ অন ডেলিভারিতে হাতে পেয়ে যাচাই করে টাকা দিয়েছি। ঠিক যা ছবিতে দেখেছি, হুবহু তেমনই পেয়েছি।',
-  },
-];
 
 export function ProductLandingPage({
   product,
@@ -121,8 +74,8 @@ export function ProductLandingPage({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [product]);
 
-  const benefits = product.benefits && product.benefits.length > 0 ? product.benefits : DEFAULT_BENEFITS;
-  const faqs = product.faqs && product.faqs.length > 0 ? product.faqs : DEFAULT_FAQS;
+  const benefits = product.benefits || [];
+  const faqs = product.faqs || [];
 
   const hasDiscount = product.compare_price !== null && product.compare_price > product.price;
   const savings = hasDiscount ? (product.compare_price || 0) - product.price : 0;
@@ -131,9 +84,9 @@ export function ProductLandingPage({
     : 0;
 
   const subtotal = product.price * quantity;
-  const dhakaFee = Number(settings.dhaka_delivery_fee || 60);
-  const outsideFee = Number(settings.outside_delivery_fee || 120);
-  const freeMin = Number(settings.free_delivery_min || 2500);
+  const dhakaFee = Number(settings.dhaka_delivery_fee || 0);
+  const outsideFee = Number(settings.outside_delivery_fee || 0);
+  const freeMin = Number(settings.free_delivery_min || Number.POSITIVE_INFINITY);
   const deliveryFee = subtotal >= freeMin ? 0 : deliveryZone === 'dhaka' ? dhakaFee : outsideFee;
   const totalPayable = subtotal + deliveryFee;
 
@@ -385,7 +338,7 @@ export function ProductLandingPage({
                   onClick={scrollToFunnelOrder}
                   className="w-full min-h-[46px] py-3.5 px-4 rounded-lg bg-[#EA580C] text-white font-bold text-xs sm:text-sm hover:bg-[#C2410C] disabled:opacity-40 transition-colors cursor-pointer text-center"
                 >
-                  এখনই অর্ডার করুন — ক্যাশ অন ডেলিভারি
+                  এখনই অর্ডার করুন
                 </button>
                 <button
                   type="button"
@@ -397,25 +350,6 @@ export function ProductLandingPage({
                   ব্যাগে যোগ করুন
                 </button>
               </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-stone-200 text-[11px] sm:text-xs text-stone-600">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
-                  ১০০% খাঁটি পণ্য
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Wallet className="w-4 h-4 text-[#EA580C] shrink-0" />
-                  হাতে পেয়ে পেমেন্ট
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Truck className="w-4 h-4 text-slate-700 shrink-0" />
-                  ৬৪ জেলায় ডেলিভারি
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <PackageCheck className="w-4 h-4 text-slate-700 shrink-0" />
-                  ৭ দিনের রিটার্ন সুবিধা
-                </span>
-              </div>
             </div>
           </div>
         </div>
@@ -426,23 +360,24 @@ export function ProductLandingPage({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
           <div className="lg:col-span-7 bg-white border border-stone-200 rounded-xl p-5 sm:p-8 space-y-4 sm:space-y-5">
             <h2 className="text-lg sm:text-2xl font-bold text-slate-900">
-              কেন পণ্য সামগ্রীর {product.name_bn || product.name} আপনার পরিবারের জন্য সেরা?
+              পণ্যের বিবরণ
             </h2>
             <p className="text-sm sm:text-[15px] leading-relaxed text-stone-600">
               {product.description || product.short_desc}
             </p>
-            <ul className="space-y-3 pt-2">
-              {benefits.map((b, idx) => (
-                <li key={idx} className="flex items-start gap-3 text-xs sm:text-sm text-slate-800">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>{b}</span>
-                </li>
-              ))}
-            </ul>
+            {benefits.length > 0 && (
+              <ul className="space-y-3 pt-2">
+                {benefits.map((b, idx) => (
+                  <li key={idx} className="flex items-start gap-3 text-xs sm:text-sm text-slate-800">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
-          {/* Right: Quality Comparison Table + Specifications */}
-          <div className="lg:col-span-5 space-y-5 sm:space-y-6">
+          <div className="lg:col-span-5">
             <div className="bg-white border border-stone-200 rounded-xl p-5 sm:p-6">
               <h3 className="text-base font-bold text-slate-900 mb-3 sm:mb-4">পণ্যের গুণগত মান ও বিবরণ</h3>
               <dl className="divide-y divide-stone-200 text-xs sm:text-sm">
@@ -462,80 +397,39 @@ export function ProductLandingPage({
                 ))}
               </dl>
             </div>
-
-            <div className="bg-[#0F172A] text-white rounded-xl p-5 sm:p-6 space-y-3">
-              <h3 className="text-base font-bold">সাধারণ খোলা বাজার বনাম পণ্য সামগ্রী</h3>
-              <div className="text-xs space-y-2 text-stone-300">
-                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-3 py-1.5 border-b border-slate-800">
-                  <span className="text-stone-400 shrink-0">খোলা বাজার:</span>
-                  <span className="sm:text-right">ধুলোবালি, ওজনে কম ও ভেজাল ঝুঁকি</span>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-3 py-1.5">
-                  <span className="text-orange-400 font-semibold shrink-0">পণ্য সামগ্রী:</span>
-                  <span className="text-white font-medium sm:text-right">ল্যাব-যাচাইকৃত, সিলড ও রিটার্ন গ্যারান্টি</span>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
 
-      {/* FUNNEL STAGE 3: Social Proof / Customer Reviews */}
-      <section className="bg-white border-y border-stone-200 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-7">
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">সন্তুষ্ট ক্রেতাদের অভিজ্ঞতা</h2>
-            <p className="text-sm text-stone-600 mt-1">
-              সারা বাংলাদেশ থেকে হাজারো পরিবার প্রতিদিনের বাজারের জন্য পণ্য সামগ্রীতে আস্থা রাখছেন।
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {VERIFIED_REVIEWS.map((rev, idx) => (
-              <div key={idx} className="p-6 rounded-xl bg-[#FAF9F7] border border-stone-200 space-y-3">
-                <div className="flex items-center gap-1 text-amber-500">
-                  {Array.from({ length: rev.rating }).map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-amber-500" />
-                  ))}
+      {faqs.length > 0 && (
+        <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 text-center mb-6">
+            সাধারণ প্রশ্নোত্তর
+          </h2>
+          <div className="space-y-3">
+            {faqs.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={idx} className="bg-white border border-stone-200 rounded-xl overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 text-sm font-bold text-slate-900 cursor-pointer"
+                  >
+                    <span>{item.q}</span>
+                    {isOpen ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
+                  </button>
+                  {isOpen && (
+                    <div className="px-5 pb-4 text-sm text-stone-600 leading-relaxed border-t border-stone-100 pt-3">
+                      {item.a}
+                    </div>
+                  )}
                 </div>
-                <p className="text-sm text-stone-700 leading-relaxed">&ldquo;{rev.comment}&rdquo;</p>
-                <div className="pt-2 border-t border-stone-200 text-xs">
-                  <div className="font-bold text-slate-900">{rev.name}</div>
-                  <div className="text-stone-500">{rev.location} · যাচাইকৃত ক্রেতা</div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
-        </div>
-      </section>
-
-      {/* FUNNEL STAGE 4: FAQ Accordion */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <h2 className="text-xl sm:text-2xl font-bold text-slate-900 text-center mb-6">
-          সাধারণ প্রশ্নোত্তর
-        </h2>
-        <div className="space-y-3">
-          {faqs.map((item, idx) => {
-            const isOpen = openFaq === idx;
-            return (
-              <div key={idx} className="bg-white border border-stone-200 rounded-xl overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setOpenFaq(isOpen ? null : idx)}
-                  className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 text-sm font-bold text-slate-900 cursor-pointer"
-                >
-                  <span>{item.q}</span>
-                  {isOpen ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
-                </button>
-                {isOpen && (
-                  <div className="px-5 pb-4 text-sm text-stone-600 leading-relaxed border-t border-stone-100 pt-3">
-                    {item.a}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* FUNNEL STAGE 5: Embedded Direct 1-Step Order Form */}
       <section ref={funnelFormRef} className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
@@ -544,7 +438,7 @@ export function ProductLandingPage({
             <div>
               <h2 className="text-base sm:text-xl font-bold">অর্ডার করতে নিচের ফর্মটি পূরণ করুন</h2>
               <p className="text-xs text-stone-300 mt-0.5">
-                কোনো অগ্রিম পেমেন্ট ছাড়াই মাত্র ১ মিনিটে অর্ডার কনফার্ম করুন।
+                অর্ডার জমা দেওয়ার জন্য তথ্য পূরণ করুন।
               </p>
             </div>
             <span className="text-xs font-semibold text-orange-300 tabular-nums">

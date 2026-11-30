@@ -39,9 +39,9 @@ export function CheckoutModal({
   if (!open) return null;
 
   const subtotal = items.reduce((s, i) => s + i.product.price * i.quantity, 0);
-  const dhakaFee = Number(settings.dhaka_delivery_fee || 60);
-  const outsideFee = Number(settings.outside_delivery_fee || 120);
-  const freeMin = Number(settings.free_delivery_min || 2500);
+  const dhakaFee = Number(settings.dhaka_delivery_fee || 0);
+  const outsideFee = Number(settings.outside_delivery_fee || 0);
+  const freeMin = Number(settings.free_delivery_min || Number.POSITIVE_INFINITY);
   const deliveryFee = subtotal >= freeMin ? 0 : deliveryZone === 'dhaka' ? dhakaFee : outsideFee;
   const discount = appliedCoupon ? Math.min(subtotal, appliedCoupon.discount_amount) : 0;
   const total = Math.max(0, subtotal + deliveryFee - discount);
@@ -224,7 +224,7 @@ export function CheckoutModal({
                       required
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
-                      placeholder="যেমন: রফিকুল ইসলাম"
+                      placeholder="আপনার নাম লিখুন"
                       className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#0F172A]"
                     />
                   </div>
@@ -308,7 +308,7 @@ export function CheckoutModal({
                   >
                     <div className="text-sm font-semibold text-slate-900">ঢাকার ভেতরে</div>
                     <div className="text-xs text-stone-500 mt-0.5 tabular-nums">
-                      ২৪–৪৮ ঘণ্টা · {subtotal >= freeMin ? 'ফ্রি' : formatBDT(dhakaFee)}
+                      {subtotal >= freeMin ? 'ফ্রি' : formatBDT(dhakaFee)}
                     </div>
                   </button>
                   <button
@@ -320,9 +320,9 @@ export function CheckoutModal({
                         : 'border-stone-200 hover:border-stone-400'
                     }`}
                   >
-                    <div className="text-sm font-semibold text-slate-900">ঢাকার বাইরে (৬৩ জেলা)</div>
+                    <div className="text-sm font-semibold text-slate-900">ঢাকার বাইরে</div>
                     <div className="text-xs text-stone-500 mt-0.5 tabular-nums">
-                      ২–৪ দিন · {subtotal >= freeMin ? 'ফ্রি' : formatBDT(outsideFee)}
+                      {subtotal >= freeMin ? 'ফ্রি' : formatBDT(outsideFee)}
                     </div>
                   </button>
                 </div>

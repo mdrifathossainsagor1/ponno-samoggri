@@ -203,9 +203,9 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
       }
 
       const settings = await getSettingsMap(db, false);
-      const dhakaFee = Number(settings.dhaka_delivery_fee || 60);
-      const outsideFee = Number(settings.outside_delivery_fee || 120);
-      const freeMin = Number(settings.free_delivery_min || 2500);
+      const dhakaFee = Number(settings.dhaka_delivery_fee || 0);
+      const outsideFee = Number(settings.outside_delivery_fee || 0);
+      const freeMin = Number(settings.free_delivery_min || Number.POSITIVE_INFINITY);
 
       let subtotal = 0;
       const verifiedItems: any[] = [];
@@ -385,8 +385,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         if (galleryInput.length > 5) {
           return json({ error: 'একটি পণ্যে সর্বোচ্চ ৫টি ছবি যোগ করা যাবে।' }, 400);
         }
-        const finalGallery =
-          galleryInput.length > 0 ? galleryInput : ['/src/assets/images/grocery_hero_bd_1794848710222.jpg'];
+        const finalGallery = galleryInput;
         const slug = `${slugify(b.slug || b.name)}-${Date.now().toString().slice(-4)}`;
         const res = await db
           .prepare(
@@ -402,12 +401,12 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
             Number(b.category_id),
             Number(b.price),
             b.compare_price ? Number(b.compare_price) : null,
-            Number(b.stock ?? 10),
+            Number(b.stock ?? 0),
             b.sku || `PS-${Date.now().toString().slice(-5)}`,
-            b.unit || '১ পিস',
+            b.unit || '',
             b.short_desc || '',
             b.description || '',
-            finalGallery[0],
+            finalGallery[0] || '',
             JSON.stringify(finalGallery),
             JSON.stringify(Array.isArray(b.variants) ? b.variants : []),
             JSON.stringify(Array.isArray(b.specs) ? b.specs : []),
@@ -569,7 +568,7 @@ export const onRequest = async (context: { request: Request; env: Env }) => {
         const b = (await request.json()) as any;
         const res = await db
           .prepare('INSERT INTO coupons (code, discount_type, discount_value, min_order, max_uses, is_active, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-          .bind(String(b.code || '').toUpperCase(), b.discount_type === 'fixed' ? 'fixed' : 'percent', Number(b.discount_value || 10), Number(b.min_order || 0), Number(b.max_uses || 500), b.is_active === 0 ? 0 : 1, b.expires_at || '2027-12-31')
+          .bind(String(b.code || '').toUpperCase(), b.discount_type === 'fixed' ? 'fixed' : 'percent', Number(b.discount_value || 0), Number(b.min_order || 0), Number(b.max_uses || 0), b.is_active === 0 ? 0 : 1, b.expires_at || null)
           .run();
         const coupon = await db.prepare('SELECT * FROM coupons WHERE id = ?').bind(res.meta.last_row_id).first();
         return json({ coupon }, 201);

@@ -270,9 +270,9 @@ app.post('/api/orders', (req, res) => {
 
     const createOrderTx = db.transaction(() => {
       const settings = getSettingsMap(false);
-      const dhakaFee = Number(settings.dhaka_delivery_fee || 60);
-      const outsideFee = Number(settings.outside_delivery_fee || 120);
-      const freeMin = Number(settings.free_delivery_min || 2500);
+      const dhakaFee = Number(settings.dhaka_delivery_fee || 0);
+      const outsideFee = Number(settings.outside_delivery_fee || 0);
+      const freeMin = Number(settings.free_delivery_min || Number.POSITIVE_INFINITY);
 
       let subtotal = 0;
       const verifiedItems: any[] = [];
@@ -503,8 +503,7 @@ app.post('/api/admin/products', requireAdmin, (req, res) => {
       res.status(400).json({ error: 'একটি পণ্যে সর্বোচ্চ ৫টি ছবি যোগ করা যাবে।' });
       return;
     }
-    const finalGallery =
-      galleryInput.length > 0 ? galleryInput : ['/src/assets/images/grocery_hero_bd_1794848710222.jpg'];
+    const finalGallery = galleryInput;
 
     const baseSlug = slugify(b.slug || name);
     const existingSlug = db.prepare('SELECT id FROM products WHERE slug = ?').get(baseSlug);
@@ -524,12 +523,12 @@ app.post('/api/admin/products', requireAdmin, (req, res) => {
         categoryId,
         price,
         b.compare_price ? Number(b.compare_price) : null,
-        Number(b.stock ?? 10),
+        Number(b.stock ?? 0),
         String(b.sku || `PS-${Date.now().toString().slice(-5)}`),
-        String(b.unit || '১ পিস'),
+        String(b.unit || ''),
         String(b.short_desc || ''),
         String(b.description || ''),
-        finalGallery[0],
+        finalGallery[0] || '',
         JSON.stringify(finalGallery),
         JSON.stringify(Array.isArray(b.variants) ? b.variants : []),
         JSON.stringify(Array.isArray(b.specs) ? b.specs : []),
@@ -722,14 +721,14 @@ app.post('/api/admin/banners', requireAdmin, (req, res) => {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
-      String(b.title || 'নতুন গ্রোসারি অফার'),
+      String(b.title || 'নতুন ব্যানার'),
       String(b.title_bn || b.title || ''),
       String(b.subtitle || ''),
       String(b.subtitle_bn || b.subtitle || ''),
       String(b.cta_text || 'সকল পণ্য দেখুন'),
       String(b.cta_category || 'all'),
-      String(b.image_url || '/src/assets/images/grocery_hero_bd_1794848710222.jpg'),
-      String(b.kicker_text || '৬৪ জেলায় ক্যাশ অন ডেলিভারি'),
+      String(b.image_url || ''),
+      String(b.kicker_text || ''),
       b.is_active === 0 ? 0 : 1,
       Number(b.sort_order ?? 1)
     );
@@ -790,11 +789,11 @@ app.post('/api/admin/coupons', requireAdmin, (req, res) => {
       .run(
         code,
         b.discount_type === 'fixed' ? 'fixed' : 'percent',
-        Number(b.discount_value || 10),
+        Number(b.discount_value || 0),
         Number(b.min_order || 0),
-        Number(b.max_uses || 500),
+        Number(b.max_uses || 0),
         b.is_active === 0 ? 0 : 1,
-        b.expires_at || '2027-12-31'
+        b.expires_at || null
       );
     const coupon = db.prepare('SELECT * FROM coupons WHERE id = ?').get(info.lastInsertRowid);
     res.status(201).json({ coupon });

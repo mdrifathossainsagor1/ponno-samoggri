@@ -34,8 +34,9 @@ export function CartDrawer({
   if (!open) return null;
 
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-  const freeThreshold = Number(settings.free_delivery_min || 2500);
-  const remainingForFree = Math.max(0, freeThreshold - subtotal);
+  const freeThreshold = settings.free_delivery_min ? Number(settings.free_delivery_min) : null;
+  const remainingForFree =
+    freeThreshold === null ? null : Math.max(0, freeThreshold - subtotal);
   const discount = appliedCoupon ? Math.min(subtotal, appliedCoupon.discount_amount) : 0;
   const estimatedTotal = Math.max(0, subtotal - discount);
 
@@ -90,7 +91,7 @@ export function CartDrawer({
           </button>
         </div>
 
-        {items.length > 0 && (
+        {items.length > 0 && remainingForFree !== null && (
           <div className="px-4 sm:px-6 py-3 bg-[#FAF9F7] border-b border-stone-200 text-xs text-stone-700">
             {remainingForFree === 0 ? (
               <span className="font-medium text-emerald-700">
@@ -110,7 +111,7 @@ export function CartDrawer({
               <ShoppingBag className="w-10 h-10 text-stone-300 mb-3 stroke-[1.5]" />
               <p className="text-sm font-semibold text-slate-900">আপনার শপিং ব্যাগটি খালি</p>
               <p className="text-xs text-stone-500 mt-1 max-w-[240px]">
-                চাল, ডাল, তেল, ঘি, মধু ও নিত্যদিনের খাঁটি গ্রোসারি পণ্য ব্যাগে যোগ করুন।
+                পণ্য যোগ করলে সেগুলো এখানে দেখা যাবে।
               </p>
             </div>
           ) : (
@@ -181,7 +182,7 @@ export function CartDrawer({
                   type="text"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
-                  placeholder="প্রোমো কোড (PONNO10)"
+                  placeholder="প্রোমো কোড"
                   className="w-full min-h-[40px] pl-8 pr-3 py-2 text-xs bg-white border border-stone-300 rounded-lg focus:outline-none focus:border-[#0F172A]"
                 />
               </div>

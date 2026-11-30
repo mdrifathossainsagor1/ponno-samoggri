@@ -7,7 +7,6 @@ import {
   Menu,
   Package,
   Search,
-  ShieldCheck,
   ShoppingBag,
   Truck,
   Wallet,
@@ -137,6 +136,9 @@ export default function App() {
       setProducts(data.products || []);
       setBanners((data.banners || []).slice(0, 5));
       setSettings(data.settings || {});
+      const productIds = new Set((data.products || []).map((product: Product) => product.id));
+      setCart((items) => items.filter((item) => productIds.has(item.product.id)));
+      setWishlist((items) => items.filter((product) => productIds.has(product.id)));
 
       // Handle initial #/product/<slug> deep link
       const hash = window.location.hash;
@@ -539,15 +541,17 @@ export default function App() {
               </span>
               <ChevronRight className="w-4 h-4 text-stone-300" />
             </button>
-            <div className="pt-3 mt-2 border-t border-stone-200 px-3 pb-1">
-              <a
-                href={`tel:${(settings.helpline_phone || '01700000000').replace(/[^\d+]/g, '')}`}
-                className="flex min-h-[44px] items-center gap-2.5 text-xs font-medium text-stone-600 hover:text-slate-900"
-              >
-                <Wallet className="w-4 h-4 text-[#EA580C]" />
-                হেল্পলাইন: {settings.helpline_phone || '০১৭০০-০০০০০০'}
-              </a>
-            </div>
+            {settings.helpline_phone && (
+              <div className="pt-3 mt-2 border-t border-stone-200 px-3 pb-1">
+                <a
+                  href={`tel:${settings.helpline_phone.replace(/[^\d+]/g, '')}`}
+                  className="flex min-h-[44px] items-center gap-2.5 text-xs font-medium text-stone-600 hover:text-slate-900"
+                >
+                  <Wallet className="w-4 h-4 text-[#EA580C]" />
+                  হেল্পলাইন: {settings.helpline_phone}
+                </a>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -567,7 +571,7 @@ export default function App() {
                   catalogRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
               }}
-              placeholder="চিনিগুঁড়া চাল, সরিষার তেল, ঘি, মধু, ডাল, মসলা বা খেজুর খুঁজুন..."
+              placeholder="পণ্য খুঁজুন..."
               className="flex-1 min-w-0 min-h-[40px] text-sm bg-transparent focus:outline-none text-slate-900"
             />
             {searchQuery && (
@@ -642,27 +646,15 @@ export default function App() {
                   onTouchEnd={handleBannerTouchEnd}
                   aria-roledescription="ক্যারোসেল"
                 >
-                  {/* Banner Background Photo */}
-                  <div className="absolute inset-0">
-                    <ResilientImage
-                      src={activeBanner?.image_url || '/src/assets/images/grocery_hero_bd_1794848710222.jpg'}
-                      alt={activeBanner?.title_bn || 'পণ্য সামগ্রী গ্রোসারি'}
-                      priority
-                      className="w-full h-full object-cover object-center"
-                    />
-                    {/* Measured contrast scrim so Bangla text stays sharp over any banner image */}
-                    <div
-                      className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/95 via-[#0F172A]/80 to-[#0F172A]/45 md:bg-gradient-to-r md:from-[#0F172A]/95 md:via-[#0F172A]/75 md:to-[#0F172A]/20"
-                      aria-hidden="true"
-                    />
-                  </div>
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#0F172A]" />
 
-                  {/* Text Content Overlaid Directly With Banner Image */}
                   <div className="relative z-10 min-h-[360px] sm:min-h-[430px] lg:min-h-[490px] p-5 sm:p-10 lg:p-14 flex flex-col justify-between gap-6">
                     <div className="max-w-2xl pt-2 sm:pt-4">
-                      <span className="inline-block text-xs sm:text-sm font-semibold tracking-wide text-orange-300">
-                        {activeBanner?.kicker_text || '৬৪ জেলায় ক্যাশ অন ডেলিভারি'}
-                      </span>
+                      {activeBanner?.kicker_text && (
+                        <span className="inline-block text-xs sm:text-sm font-semibold tracking-wide text-orange-300">
+                          {activeBanner.kicker_text}
+                        </span>
+                      )}
 
                       <h1
                         className="mt-2.5 text-[clamp(1.6rem,3.6vw,3.15rem)] font-extrabold tracking-tight text-white leading-[1.2]"
@@ -670,14 +662,19 @@ export default function App() {
                       >
                         {activeBanner?.title_bn ||
                           activeBanner?.title ||
-                          'খাঁটি গ্রোসারি ও নিত্যপ্রয়োজনীয় সব পণ্য এখন এক ঠিকানায়'}
+                          settings.store_name_bn ||
+                          'পণ্য সামগ্রী'}
                       </h1>
 
-                      <p className="mt-3 sm:mt-4 text-sm sm:text-base lg:text-[17px] leading-relaxed text-stone-200 max-w-xl">
-                        {activeBanner?.subtitle_bn ||
-                          activeBanner?.subtitle ||
-                          'দিনাজপুরের চিনিগুঁড়া চাল, কাঠের ঘানির সরিষার তেল, সিরাজগঞ্জের গাওয়া ঘি ও সুন্দরবনের মধু — সারা দেশের ৬৪ জেলায় দ্রুত হোম ডেলিভারি।'}
-                      </p>
+                      {(activeBanner?.subtitle_bn || activeBanner?.subtitle) ? (
+                        <p className="mt-3 sm:mt-4 text-sm sm:text-base lg:text-[17px] leading-relaxed text-stone-200 max-w-xl">
+                          {activeBanner.subtitle_bn || activeBanner.subtitle}
+                        </p>
+                      ) : products.length === 0 ? (
+                        <p className="mt-3 sm:mt-4 text-sm sm:text-base text-stone-200 max-w-xl">
+                          পণ্য যোগ করা হলে এখানে দেখা যাবে।
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 pt-2">
@@ -687,7 +684,7 @@ export default function App() {
                           onClick={() => scrollToCatalog(activeBanner?.cta_category || 'all')}
                           className="min-h-[44px] px-5 sm:px-6 py-3 rounded-lg bg-[#EA580C] text-white text-xs sm:text-sm font-semibold hover:bg-[#C2410C] transition-colors inline-flex items-center gap-2 whitespace-nowrap cursor-pointer shadow-sm"
                         >
-                          <span>{activeBanner?.cta_text || 'সকল গ্রোসারি দেখুন'}</span>
+                          <span>{activeBanner?.cta_text || 'সকল পণ্য দেখুন'}</span>
                           <ArrowRight className="w-4 h-4" />
                         </button>
 
@@ -741,49 +738,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* 4-Column Trust & Promise Strip */}
-                <div className="mt-7 sm:mt-10 pt-6 sm:pt-8 border-t border-stone-200 grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                  <div className="flex items-start gap-3">
-                    <Truck className="w-5 h-5 text-[#EA580C] shrink-0 mt-0.5" />
-                    <div>
-                      <div className="text-xs sm:text-sm font-bold text-slate-900">৬৪ জেলায় হোম ডেলিভারি</div>
-                      <div className="text-[11px] sm:text-xs text-stone-500 mt-0.5">
-                        ঢাকায় {formatBDT(settings.dhaka_delivery_fee || 60)} · সারা দেশে{' '}
-                        {formatBDT(settings.outside_delivery_fee || 120)}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <Wallet className="w-5 h-5 text-[#EA580C] shrink-0 mt-0.5" />
-                    <div>
-                      <div className="text-xs sm:text-sm font-bold text-slate-900">ক্যাশ অন ডেলিভারি</div>
-                      <div className="text-[11px] sm:text-xs text-stone-500 mt-0.5">
-                        হাতে পেয়ে যাচাই করে টাকা পরিশোধের সুবিধা
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <ShieldCheck className="w-5 h-5 text-[#EA580C] shrink-0 mt-0.5" />
-                    <div>
-                      <div className="text-xs sm:text-sm font-bold text-slate-900">৭ দিনের সহজ রিটার্ন</div>
-                      <div className="text-[11px] sm:text-xs text-stone-500 mt-0.5">
-                        ভেজাল বা ক্ষতিগ্রস্ত পণ্যে তাৎক্ষণিক পরিবর্তন
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <Package className="w-5 h-5 text-[#EA580C] shrink-0 mt-0.5" />
-                    <div>
-                      <div className="text-xs sm:text-sm font-bold text-slate-900">সব ধরনের গ্রোসারি আইটেম</div>
-                      <div className="text-[11px] sm:text-xs text-stone-500 mt-0.5">
-                        চাল, ডাল, তেল, ঘি, মধু, মসলা ও নিত্যপণ্য
-                      </div>
-                    </div>
-                  </div>
-                </div>
               </div>
             </section>
 
@@ -995,48 +949,6 @@ export default function App() {
               )}
             </section>
 
-            {/* SECTION 3: Bangladeshi Sourcing Story */}
-            <section className="bg-white border-t border-stone-200">
-              <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-10 sm:py-16">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
-                  <div className="lg:col-span-6 space-y-3 sm:space-y-4">
-                    <span className="text-xs font-semibold text-[#C2410C]">
-                      বাংলাদেশের নিজস্ব খাঁটি গ্রোসারি বাজার
-                    </span>
-                    <h2
-                      className="text-xl sm:text-3xl font-bold tracking-tight text-slate-900"
-                      style={{ textWrap: 'balance' }}
-                    >
-                      সরাসরি কৃষক ও উৎস থেকে বাছাইকৃত খাঁটি খাদ্যপণ্য আপনার ঘরের দরজায়
-                    </h2>
-                    <p className="text-sm sm:text-[15px] leading-relaxed text-stone-600">
-                      পণ্য সামগ্রী সরাসরি দিনাজপুরের চালকল, পাবনা-সিরাজগঞ্জের ঘানি ও গোয়াল, সাতক্ষীরার সুন্দরবনের মৌয়াল এবং শ্রীমঙ্গলের চা বাগান থেকে খাঁটি পণ্য সংগ্রহ করে সারা দেশে পৌঁছে দেয়।
-                    </p>
-                  </div>
-
-                  <div className="lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-4">
-                    <div className="p-4 sm:p-5 rounded-xl bg-[#FAF9F7] border border-stone-200">
-                      <div className="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">৬৪</div>
-                      <div className="text-xs text-stone-600 mt-1">টি জেলায় হোম ডেলিভারি</div>
-                    </div>
-                    <div className="p-4 sm:p-5 rounded-xl bg-[#FAF9F7] border border-stone-200">
-                      <div className="text-lg sm:text-2xl font-bold text-slate-900 tabular-nums">২৪–৪৮ ঘণ্টা</div>
-                      <div className="text-xs text-stone-600 mt-1">ঢাকা মেট্রো দ্রুত ডেলিভারি</div>
-                    </div>
-                    <div className="p-4 sm:p-5 rounded-xl bg-[#FAF9F7] border border-stone-200">
-                      <div className="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">১০০%</div>
-                      <div className="text-xs text-stone-600 mt-1">ভেজালমুক্ত খাঁটি পণ্যের নিশ্চয়তা</div>
-                    </div>
-                    <div className="p-4 sm:p-5 rounded-xl bg-[#FAF9F7] border border-stone-200">
-                      <div className="text-lg sm:text-2xl font-bold text-slate-900 tabular-nums">
-                        {formatBDT(settings.free_delivery_min || 2500)}+
-                      </div>
-                      <div className="text-xs text-stone-600 mt-1">অর্ডারে ফ্রি ডেলিভারি সুবিধা</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
           </>
         )}
       </main>
@@ -1050,14 +962,16 @@ export default function App() {
               alt={settings.store_name_bn || 'পণ্য সামগ্রী'}
               className="h-10 sm:h-11 w-auto object-contain"
             />
-            <p className="text-xs text-stone-400 leading-relaxed max-w-sm">
-              {settings.tagline || 'বাংলাদেশের বিশ্বস্ত অনলাইন গ্রোসারি বাজার'} —{' '}
-              {settings.office_address || 'লেভেল ৫, কারওয়ান বাজার, ঢাকা ১২১৫'}
-            </p>
-            <p className="text-xs font-mono text-stone-400 break-words">
-              হেল্পলাইন: {settings.helpline_phone || '০১৭০০-০০০০০০'} ·{' '}
-              {settings.support_email || 'support@ponnosamoggri.com'}
-            </p>
+            {(settings.tagline || settings.office_address) && (
+              <p className="text-xs text-stone-400 leading-relaxed max-w-sm">
+                {[settings.tagline, settings.office_address].filter(Boolean).join(' · ')}
+              </p>
+            )}
+            {(settings.helpline_phone || settings.support_email) && (
+              <p className="text-xs font-mono text-stone-400 break-words">
+                {[settings.helpline_phone, settings.support_email].filter(Boolean).join(' · ')}
+              </p>
+            )}
           </div>
 
           <div className="md:col-span-3 space-y-2.5 text-xs">
@@ -1085,19 +999,12 @@ export default function App() {
             </button>
           </div>
 
-          <div className="md:col-span-4 space-y-2 text-xs">
-            <div className="font-semibold text-white mb-2">পেমেন্ট ও ডেলিভারি সুবিধা</div>
-            <p className="text-stone-400 leading-relaxed">
-              সারা বাংলাদেশের ৬৪ জেলায় ক্যাশ অন ডেলিভারি, বিকাশ, নগদ ও রকেট পেমেন্ট সুবিধা।
-            </p>
-          </div>
         </div>
 
         <div className="border-t border-slate-800/80 py-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500 text-center sm:text-left">
           <span>
             &copy; {toBanglaNum(new Date().getFullYear())} {settings.store_name_bn || 'পণ্য সামগ্রী'}। সর্বস্বত্ব সংরক্ষিত।
           </span>
-          <span>বাংলাদেশের মানুষের জন্য খাঁটি পণ্যের বিশ্বস্ত ঠিকানা</span>
         </div>
       </footer>
 

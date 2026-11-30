@@ -91,9 +91,9 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
   const [newCoupon, setNewCoupon] = useState({
     code: '',
     discount_type: 'percent' as 'percent' | 'fixed',
-    discount_value: 10,
-    min_order: 1000,
-    max_uses: 500,
+    discount_value: 0,
+    min_order: 0,
+    max_uses: 0,
   });
 
   const showToast = useCallback((text: string, type: 'success' | 'error' = 'success') => {
@@ -183,24 +183,20 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
       category_id: categories[0]?.id || 1,
       price: 0,
       compare_price: null,
-      stock: 25,
-      sku: `PS-GRC-${Math.floor(100 + Math.random() * 899)}`,
-      unit: '১ কেজি প্যাক',
+      stock: 0,
+      sku: '',
+      unit: '',
       short_desc: '',
       description: '',
       is_featured: 0,
       is_active: 1,
     });
-    setProductGallery(['/src/assets/images/grocery_hero_bd_1794848710222.jpg']);
+    setProductGallery([]);
     setNewGalleryUrl('');
-    setProductVariantsStr('১ কেজি প্যাক, ২ কেজি প্যাক');
-    setProductSpecsStr('উৎস: বাংলাদেশ\nমান: ১০০% খাঁটি');
-    setProductBenefitsStr(
-      'সরাসরি উৎস থেকে সংগৃহীত খাঁটি পণ্য\nকোনো কৃত্রিম রঙ বা প্রিজারভেটিভ নেই'
-    );
-    setProductFaqsStr(
-      'কতদিনে ডেলিভারি পাবো? | ঢাকায় ২৪-৪৮ ঘণ্টা এবং সারা দেশে ২-৪ দিনে ডেলিভারি পাবেন।'
-    );
+    setProductVariantsStr('');
+    setProductSpecsStr('');
+    setProductBenefitsStr('');
+    setProductFaqsStr('');
   }
 
   function openEditProduct(p: Product) {
@@ -398,8 +394,8 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
       subtitle_bn: '',
       cta_text: 'সকল পণ্য দেখুন',
       cta_category: 'all',
-      image_url: '/src/assets/images/grocery_hero_bd_1794848710222.jpg',
-      kicker_text: '৬৪ জেলায় ক্যাশ অন ডেলিভারি',
+      image_url: '',
+      kicker_text: '',
       is_active: 1,
       sort_order: banners.length + 1,
     });
@@ -456,7 +452,7 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'কুপন তৈরি করা যায়নি');
-      setNewCoupon({ code: '', discount_type: 'percent', discount_value: 10, min_order: 1000, max_uses: 500 });
+      setNewCoupon({ code: '', discount_type: 'percent', discount_value: 0, min_order: 0, max_uses: 0 });
       showToast(`কুপন ${data.coupon.code} তৈরি হয়েছে।`);
       await loadOverview();
     } catch (err: any) {
@@ -1246,7 +1242,7 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
                     required
                     value={newCoupon.code}
                     onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })}
-                    placeholder="যেমন: EID20"
+                    placeholder="কুপন কোড লিখুন"
                     className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg font-mono uppercase"
                   />
                 </div>
@@ -1429,7 +1425,7 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
                     <label className="block text-xs font-semibold text-stone-700 mb-1">ঢাকার ভেতরে চার্জ (৳)</label>
                     <input
                       type="number"
-                      value={settingsForm.dhaka_delivery_fee || '60'}
+                      value={settingsForm.dhaka_delivery_fee || ''}
                       onChange={(e) => setSettingsForm({ ...settingsForm, dhaka_delivery_fee: e.target.value })}
                       className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg tabular-nums"
                     />
@@ -1438,7 +1434,7 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
                     <label className="block text-xs font-semibold text-stone-700 mb-1">ঢাকার বাইরে চার্জ (৳)</label>
                     <input
                       type="number"
-                      value={settingsForm.outside_delivery_fee || '120'}
+                      value={settingsForm.outside_delivery_fee || ''}
                       onChange={(e) => setSettingsForm({ ...settingsForm, outside_delivery_fee: e.target.value })}
                       className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg tabular-nums"
                     />
@@ -1447,7 +1443,7 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
                     <label className="block text-xs font-semibold text-stone-700 mb-1">ফ্রি ডেলিভারি ন্যূনতম (৳)</label>
                     <input
                       type="number"
-                      value={settingsForm.free_delivery_min || '2500'}
+                      value={settingsForm.free_delivery_min || ''}
                       onChange={(e) => setSettingsForm({ ...settingsForm, free_delivery_min: e.target.value })}
                       className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg tabular-nums"
                     />
@@ -1568,7 +1564,7 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
                   onChange={(e) =>
                     setEditingProduct({ ...editingProduct, name_bn: e.target.value, name: e.target.value })
                   }
-                  placeholder="যেমন: দিনাজপুরের প্রিমিয়াম চিনিগুঁড়া চাল"
+                  placeholder="পণ্যের নাম লিখুন"
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg"
                 />
               </div>
@@ -1637,7 +1633,7 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
                   type="text"
                   value={editingProduct.unit || ''}
                   onChange={(e) => setEditingProduct({ ...editingProduct, unit: e.target.value })}
-                  placeholder="যেমন: ১ কেজি প্যাক"
+                  placeholder="প্যাক বা ওজন লিখুন"
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg"
                 />
               </div>
@@ -1726,7 +1722,7 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
                   type="text"
                   value={productVariantsStr}
                   onChange={(e) => setProductVariantsStr(e.target.value)}
-                  placeholder="৫০০ গ্রাম, ১ কেজি"
+                  placeholder="কমা দিয়ে ভ্যারিয়েন্ট আলাদা করুন"
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg"
                 />
               </div>
@@ -1736,7 +1732,7 @@ export function AdminPanel({ onBackToStore, onDataChanged }: AdminPanelProps) {
                   rows={2}
                   value={productSpecsStr}
                   onChange={(e) => setProductSpecsStr(e.target.value)}
-                  placeholder="উৎস: দিনাজপুর"
+                  placeholder="প্রতি লাইনে একটি স্পেসিফিকেশন লিখুন"
                   className="w-full px-3 py-2 border border-stone-300 rounded-lg"
                 />
               </div>

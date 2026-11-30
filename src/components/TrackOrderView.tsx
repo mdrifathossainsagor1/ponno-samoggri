@@ -17,7 +17,7 @@ const STEPS: { key: OrderStatus; label: string }[] = [
 ];
 
 export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProps) {
-  const [query, setQuery] = useState(initialQuery || 'PS-2026-1042');
+  const [query, setQuery] = useState(initialQuery);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -48,8 +48,6 @@ export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProp
     if (initialQuery) {
       setQuery(initialQuery);
       runSearch(initialQuery);
-    } else {
-      runSearch('PS-2026-1042');
     }
   }, [initialQuery]);
 
@@ -74,7 +72,7 @@ export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProp
           আপনার অর্ডার ট্র্যাক করুন
         </h1>
         <p className="text-xs sm:text-sm text-stone-600 mt-1.5">
-          অর্ডার নম্বর (যেমন: PS-2026-1041, PS-2026-1042) অথবা মোবাইল নম্বর দিয়ে লাইভ অবস্থা দেখুন।
+          অর্ডার নম্বর অথবা মোবাইল নম্বর দিয়ে অর্ডারের অবস্থা দেখুন।
         </p>
 
         <form onSubmit={handleSubmit} className="mt-5 sm:mt-6 flex flex-col sm:flex-row gap-3">
@@ -84,7 +82,7 @@ export function TrackOrderView({ initialQuery = '', onBack }: TrackOrderViewProp
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="অর্ডার নম্বর (PS-2026-1042) বা মোবাইল নম্বর"
+              placeholder="অর্ডার নম্বর বা মোবাইল নম্বর"
               className="w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:border-[#0F172A] font-mono"
             />
           </div>
