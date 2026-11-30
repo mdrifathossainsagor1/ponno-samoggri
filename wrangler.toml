@@ -1,8 +1,14 @@
 name = "ponno-samoggri"
+main = "worker.ts"
 compatibility_date = "2026-01-01"
-pages_build_output_dir = "dist"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "ponno-samoggri-db"
 database_id = "530b0166-3b7f-4b2c-b665-ee5738803d45"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]

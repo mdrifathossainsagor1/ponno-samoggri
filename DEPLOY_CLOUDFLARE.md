@@ -1,44 +1,47 @@
-# Cloudflare Pages deployment
+# Cloudflare Workers deployment
 
-The storefront and `/api/*` backend deploy together to Cloudflare Pages. Store
-metadata (products, categories, orders, banners, coupons, and settings) is kept
-in D1. Image files are shipped as static assets with the frontend; R2 is not
-configured.
+The storefront is deployed as a Cloudflare Worker with Static Assets. The
+Worker serves the Vite build from `dist`, routes `/api/*` to the D1-backed API,
+and stores product, category, order, banner, coupon, and store metadata in D1.
+Images are bundled static assets; R2 is not configured.
 
-## 1. Create and initialize D1
-
-```sh
-npx wrangler login
-npx wrangler d1 create ponno-samoggri-db
-```
-
-Copy the returned database UUID into `wrangler.toml` as `database_id`, then run:
+## Initialize D1
 
 ```sh
 npx wrangler d1 execute ponno-samoggri-db --remote --file=./d1/schema.sql
 npx wrangler d1 execute ponno-samoggri-db --remote --file=./d1/seed.sql
 ```
 
-## 2. Create the Pages project and configure admin secrets
+The D1 database UUID and `DB` binding are configured in `wrangler.toml`.
 
-```sh
-npx wrangler pages project create ponno-samoggri --production-branch main
-npx wrangler pages secret put ADMIN_TOKEN_SECRET --project-name=ponno-samoggri
-npx wrangler pages secret put ADMIN_INITIAL_EMAIL --project-name=ponno-samoggri
-npx wrangler pages secret put ADMIN_INITIAL_PASSWORD --project-name=ponno-samoggri
-```
+## Configure admin secrets
 
-Use a unique random token secret and a strong initial password. Do not commit
-secret values. `ADMIN_INITIAL_EMAIL` and `ADMIN_INITIAL_PASSWORD` are only the
-initial login values; updating admin credentials in Settings stores them in D1.
+Set these as encrypted Worker secrets for the `ponno-samoggri` Worker:
 
-## 3. Build and deploy
+- `ADMIN_TOKEN_SECRET`: a unique random signing secret
+- `ADMIN_INITIAL_EMAIL`: the initial admin email
+- `ADMIN_INITIAL_PASSWORD`: a strong initial password
+
+Do not set these only on the separate Pages project. Updating admin credentials
+in the admin Settings page stores the new values in D1.
+
+## Build and deploy
+
+For Cloudflare Workers Builds, set:
+
+- Root directory: `/`
+- Build command: `bun run build`
+- Deploy command: `npx wrangler deploy`
+- Remove the `SKIP_DEPENDENCY_INSTALL` build variable so the configured
+  frozen Bun install runs normally from `bun.lock`.
+
+For local deployment:
 
 ```sh
 npm ci
 npm run build
-npx wrangler pages deploy dist --project-name=ponno-samoggri
+npx wrangler deploy
 ```
 
-The D1 binding in `wrangler.toml` connects the Pages Functions API to the
-database. The deployment URL is printed by Wrangler.
+The Worker Static Assets and `/api/*` handler are configured in `wrangler.toml`
+and `worker.ts`. Wrangler prints the deployed Worker URL.
